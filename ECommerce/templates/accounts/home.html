@@ -1,0 +1,11 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}MyShop | Home {% endblock %}
+
+{% block content %}
+<div class="text-center h2 mt-4 mb-5 text-danger-emphasis">
+<h1>Welcome...</h1>
+<a href="{% url 'signup' %}" class="btn btn-primary">Sign Up</a>
+<a href="{% url 'signin' %}" class="btn btn-secondary">Sign In</a>
+</div>
+{% endblock %}

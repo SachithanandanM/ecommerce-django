@@ -1,0 +1,175 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}MyShop | Sign Up {% endblock %}
+
+{% block content %}
+<h2 class="h2 mb-4 text-danger-emphasis text-center">Create an Account</h2>
+<div id="alert" class="alert d-none"></div>
+<form id="signupForm" class="needs-validation" novalidate>
+    <div class="mb-3">
+        <label for="fname" class="form-label text-primary">First Name</label>
+        <input type="text" id="fname" class="form-control text-muted" required>
+        <div class="invalid-feedback" id="fnameFeedback">*Required</div>
+    </div>
+    <div class="mb-3">
+        <label for="lname" class="form-label text-primary">Last Name</label>
+        <input type="text" id="lname" class="form-control text-muted" required>
+        <div class="invalid-feedback" id="lnameFeedback">*Required</div>
+    </div>
+    <div class="mb-3">
+        <label for="dob" class="form-label text-primary">Date of Birth</label>
+        <input type="date" id="dob" class="form-control text-muted" required>
+        <div class="invalid-feedback" id="dobFeedback">*Required</div>
+    </div>
+    <div class="mb-3">
+        <label for="email" class="form-label text-primary">E-Mail</label>
+        <input type="email" id="email" class="form-control text-muted" required>
+        <div class="invalid-feedback" id="emailFeedback">*Required</div>
+    </div>
+    <div class="mb-3">
+        <label for="password" class="form-label text-primary">Password</label>
+        <div class="input-group">
+            <input type="password" id="password" class="form-control text-muted" required>
+            <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                <i class="bi bi-eye" id="toggleIcon"></i>
+            </button>
+        </div>
+        <div class="invalid-feedback" id="passwordFeedback">*Required</div>
+    </div>
+    <div class="mb-3">
+        <label for="confirm_password" class="form-label text-primary">Confirm Password</label>
+        <div class="input-group">
+            <input type="password" id="confirm_password" class="form-control text-muted" required>
+            <button class="btn btn-outline-secondary" type="button" id="toggle_confirm_Password">
+                <i class="bi bi-eye" id="toggle_cp_Icon"></i>
+            </button>
+        </div>
+        <div class="invalid-feedback" id="confirm_passwordFeedback">*Required</div>
+    </div>
+    <button type="submit" class="btn btn-primary">Sign Up</button>
+    <a href="/" class="btn btn-secondary">Back</a>
+</form>
+
+
+<script>
+
+    document.getElementById("confirm_password").addEventListener("input", function () {
+            const input = this;
+            const passwordFeedback = document.getElementById("confirm_passwordFeedback");
+            const value = input.value;
+
+            input.classList.remove("is-valid", "is-invalid");
+            input.setCustomValidity("");
+            passwordFeedback.textContent = "";
+            console.log("C:",value);
+            console.log("P:",document.getElementById("password").value);
+            if(value !== document.getElementById("password").value){
+                input.classList.add("is-invalid");
+                input.setCustomValidity("Pasword Mismatch");
+                passwordFeedback.textContent = "Passwords did not match..."; 
+            } else {
+                input.classList.add("is-valid");
+            }
+        });
+
+        document.getElementById("togglePassword").addEventListener("click", function () {
+            const passwordInput = document.getElementById("password");
+            const icon = document.getElementById("toggleIcon");
+
+            if (passwordInput.type === "password") {
+                passwordInput.type = "text";
+                icon.classList.remove("bi-eye");
+                icon.classList.add("bi-eye-slash");
+            } else {
+                passwordInput.type = "password";
+                icon.classList.remove("bi-eye-slash");
+                icon.classList.add("bi-eye");
+            }
+        });
+
+        document.getElementById("toggle_confirm_Password").addEventListener("click", function () {
+            const passwordInput = document.getElementById("confirm_password");
+            const icon = document.getElementById("toggle_cp_Icon");
+
+            if (passwordInput.type === "password") {
+                passwordInput.type = "text";
+                icon.classList.remove("bi-eye");
+                icon.classList.add("bi-eye-slash");
+            } else {
+                passwordInput.type = "password";
+                icon.classList.remove("bi-eye-slash");
+                icon.classList.add("bi-eye");
+            }
+        });
+
+    document.getElementById("signupForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const form = e.target;
+
+        if (!form.checkValidity()) {
+            form.classList.add("was-validated");
+            return;
+        }
+        
+        
+
+        const data = {
+            fname: document.getElementById("fname").value,
+            lname: document.getElementById("lname").value,
+            dob: document.getElementById("dob").value,
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value
+        };
+
+        const response = await fetch("/api/signup/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(data)
+        });
+
+        const alertBox = document.getElementById("alert");
+        const result = await response.json();
+
+        ["fname", "lname", "dob", "email", "password"].forEach((id) => {
+            document.getElementById(id).classList.remove("is-invalid");
+            document.getElementById(id + "Feedback").textContent = "";
+        });
+
+        if (response.ok) {
+            alertBox.className = "alert alert-success";
+            alertBox.textContent = result.message;
+            alertBox.classList.remove("d-none");
+            form.reset();
+            form.classList.remove("was-validated");
+
+            setTimeout(() => {
+                window.location.href = '/';
+            }, 1500);
+        } else {
+            alertBox.className = "alert alert-danger";
+
+            let errorMessage = "Signup Failed";
+
+            if (result.detail) {
+                errorMessage = result.detail;
+            } else {
+                Object.keys(result).forEach((field) => {
+                    const input = document.getElementById(field);
+                    const feedback = document.getElementById(field + "Feedback");
+                    if (input && feedback) {
+                        input.classList.add("is-invalid");
+                        feedback.textContent = Array.isArray(result[field]) ? result[field][0] : result[field];
+                    }
+                })
+            }
+            alertBox.textContent = errorMessage;
+            alertBox.classList.remove("d-none");
+        }
+    });
+</script>
+
+{% endblock %}

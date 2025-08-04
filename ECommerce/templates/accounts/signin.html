@@ -1,0 +1,99 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}MyShop | Sign In {% endblock %}
+
+{% block content %}
+        <h2 class="h2 mb-4 text-danger-emphasis text-center">Sign In</h2>
+        <div id="alert" class="alert d-none"></div>
+        <form id="signinForm" novalidate>
+            <div class="mb-3">
+                <label for="email" class="form-label text-primary">E-Mail</label>
+                <input type="email" class="form-control text-muted" id="email" required>
+            </div>
+            <div class="mb-3">
+                <label for="passwd" class="form-label text-primary">Password</label>
+                <div class="input-group">
+                    <input type="password" class="form-control text-muted" id="passwd" required>
+                    <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                        <i class="bi bi-eye" id="toggleIcon"></i>
+                    </button>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Sign In</button>
+            <a href="/" class="btn btn-secondary">Back</a>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById("togglePassword").addEventListener("click", function () {
+                const passwordInput = document.getElementById("passwd");
+                const icon = document.getElementById("toggleIcon");
+
+                if (passwordInput.type === "password") {
+                    passwordInput.type = "text";
+                    icon.classList.remove("bi-eye");
+                    icon.classList.add("bi-eye-slash");
+                } else {
+                    passwordInput.type = "password";
+                    icon.classList.remove("bi-eye-slash");
+                    icon.classList.add("bi-eye");
+                }
+            });
+            
+        document.getElementById("signinForm").addEventListener("submit", async function(e){
+            e.preventDefault();
+            e.stopPropagation();
+
+            const form=e.target;
+
+            if (!form.checkValidity()){
+                form.classList.add("was-validated");
+                return;
+            }
+
+            
+
+            const data={
+                email: document.getElementById("email").value,
+                password: document.getElementById("passwd").value
+            };
+
+            const response = await fetch("/api/signin/",{
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(data),
+                credentials:'include'
+            })
+
+            const alertBox = document.getElementById("alert");
+            const result=await response.json();
+
+            if (response.ok){
+                alertBox.className="alert alert-success";
+                alertBox.textContent=result.message;
+                alertBox.classList.remove("d-none");
+                setTimeout(()=>{
+                    window.location.href="/categories/";
+                },1500);
+            } else {
+                alertBox.className="alert alert-danger";
+
+                let errorMessage = "Login Failed.";
+                if (result.non_field_errors){
+                    errorMessage=result.non_field_errors[0];
+                } else if (result.detail){
+                    errorMessage=result.detail;
+                } else {
+                    errorMessage=Object.values(result).flat().join(" ");
+                }
+                
+                alertBox.textContent=errorMessage;
+                alertBox.classList.remove("d-none");
+
+                document.getElementById("passwd").value = "";
+            }
+        });
+    </script>
+{% endblock %}
