@@ -11,7 +11,7 @@ from django.http import HttpResponseRedirect, JsonResponse
 from django.core.paginator import Paginator
 from urllib.parse import unquote
 from .extract_price import extract_price_range
-from django.db.models import Q
+from django.db.models import Q, Case, When
 
 es=Elasticsearch("http://localhost:9200")
 
@@ -58,7 +58,8 @@ def product_detail(request,name):
     return render(request, "shop/product_detail.html", {'product':product, 'user':user})
 
 def all_product(request):
-    query = request.GET.get("q","").strip()
+    query_given = request.GET.get("q","").strip()
+    query=query_given
     products_search=request.GET.get("products","").strip()
     print(products_search)
     print(query)
@@ -78,13 +79,15 @@ def all_product(request):
         for name in product_names:
             query |= Q(name__iexact=name)
 
-        products = Products.objects.filter(query)
+        products_qs = Products.objects.filter(query)
+        preserved_order = Case(*[When(name=name, then=pos) for pos, name in enumerate(product_names)])
+        products = products_qs.order_by(preserved_order)
     else:
         products = Products.objects.all()
     paginator=Paginator(products, 6)
     pg_no=request.GET.get("page")
     page_obj=paginator.get_page(pg_no)
-    return render(request, "shop/all_products.html", {'products':products, 'user':user, 'page_obj':page_obj, "query":query})
+    return render(request, "shop/all_products.html", {'products':products, 'user':user, 'page_obj':page_obj, "query":query_given})
 
 def search_type_view(request):
     user= get_user_from_jwt(request)
@@ -153,7 +156,7 @@ def search_type_view(request):
         "query": {
             "multi_match": {
                 "query": query,
-                "fields": ["name", "description", "category"],
+                "fields": ["name^2", "description^2", "category^3"],
                 "type": "most_fields",
                 "fuzziness": "auto"
             }
@@ -163,6 +166,14 @@ def search_type_view(request):
     }
 
     try:
+        exist_product_names = Products.objects.values_list("name", flat=True)
+        match_prod=[]
+        for name in exist_product_names:
+            if name.lower() in query.lower():
+                match_prod += Products.objects.filter(name__iexact=name)
+        
+        product_names_match = [prod.name for prod in match_prod]
+        print("\n\n",product_names_match,"\n\n")
         es_result = es.search(index="products", body=es_query)
         hits = es_result.get("hits", {}).get("hits", [])
 
@@ -197,12 +208,14 @@ def search_type_view(request):
                 gte = price_range.get("gte")
                 lte = price_range.get("lte")
 
-                if gte is not None and lte is not None:
-                    if not (gte <= price <= lte):
-                        continue
-                elif gte is not None and price < gte:
+                # if gte is not None and lte is not None:
+                #     if not (gte <= price <= lte):
+                #         continue
+                if gte is not None and price < gte:
+                    print(f"Skipping {name}: price {price} < gte {price_range['gte']}")
                     continue
                 elif lte is not None and price > lte:
+                    print(f"Skipping {name}: price {price} > lte {price_range['lte']}")
                     continue
 
 
@@ -212,7 +225,10 @@ def search_type_view(request):
         # Sort by relevance
         filtered_products.sort(reverse=True)
 
-        product_names = [name for _, name in filtered_products]
+        product_names_es = [name for _, name in filtered_products if name not in product_names_match]
+        product_names=product_names_match+product_names_es
+
+        print(product_names,"\n\n")
 
         if product_names:
             return JsonResponse({

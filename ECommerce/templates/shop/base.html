@@ -116,7 +116,7 @@
                     } else if (result.type === "product") {
                         window.location.href = `/products/${result.name}/`;
                     } else if(result.type="elasticsearch"){
-                        window.location.href = `/products/?q=${encodeURIComponent(query)}&products=${encodeURIComponent(result.products)}/`;
+                        window.location.href = `/products/?q=${encodeURIComponent(query)}&products=${encodeURIComponent(result.products)}`;
                     } else {
                         alert("No match found.");
                     }
